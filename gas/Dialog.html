@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <base target="_top" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #202124;
+        background: #ffffff;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .header {
+        margin-bottom: 12px;
+      }
+      .title {
+        margin: 0 0 4px 0;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .subtitle {
+        margin: 0;
+        color: #5f6368;
+        font-size: 12px;
+      }
+      .links {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        background: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        margin-bottom: 12px;
+      }
+      .links a {
+        color: #1a73e8;
+        text-decoration: none;
+        font-weight: 500;
+      }
+      .links a:hover {
+        text-decoration: underline;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+      }
+      button {
+        padding: 8px 14px;
+        border-radius: 6px;
+        border: 1px solid #dadce0;
+        background: #ffffff;
+        color: #202124;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #f1f3f4;
+      }
+      button.primary {
+        background: #1a73e8;
+        border-color: #1a73e8;
+        color: #ffffff;
+      }
+      button.primary:hover {
+        background: #1765cc;
+      }
+      .status {
+        min-height: 18px;
+        font-size: 12px;
+        color: #188038;
+        margin-bottom: 6px;
+      }
+      textarea {
+        width: 100%;
+        height: 360px;
+        padding: 10px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11.5px;
+        line-height: 1.45;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        resize: vertical;
+        background: #fafafa;
+        color: #202124;
+      }
+      .hint {
+        margin-top: 8px;
+        font-size: 11.5px;
+        color: #5f6368;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h2 class="title" id="formTitle"></h2>
+      <p class="subtitle">
+        Googleフォームの作成と回答シートの連携が完了しました。下のスキルファイルをAIエージェントにインポートしてください。
+      </p>
+    </div>
+
+    <div class="links">
+      <a id="publishedUrl" target="_blank" rel="noopener noreferrer">フォーム回答ページを開く</a>
+      <a id="editUrl" target="_blank" rel="noopener noreferrer">フォーム編集画面を開く</a>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="downloadZipBtn">Chrome用 .zip をダウンロード</button>
+      <button id="downloadMdBtn">SKILL.md をダウンロード</button>
+      <button id="copyBtn">SKILL.md をコピー</button>
+    </div>
+
+    <div class="status" id="status"></div>
+    <textarea id="skillText" readonly></textarea>
+
+    <div class="hint">
+      <strong>インポート例:</strong>
+      Gemini in Chrome は <code>chrome://skills</code> から <code>.zip</code> をインポート。
+      Claude Code / Codex 等は <code>&lt;skill-name&gt;/SKILL.md</code> として配置してください。
+    </div>
+
+    <script id="payload" type="application/json"><?!= payloadJson ?></script>
+    <script>
+      const payload = JSON.parse(document.getElementById('payload').textContent);
+
+      document.getElementById('formTitle').textContent =
+        payload.formTitle + ' (' + payload.skillName + ')';
+      document.getElementById('publishedUrl').href = payload.publishedUrl;
+      document.getElementById('editUrl').href = payload.editUrl;
+      const skillTextEl = document.getElementById('skillText');
+      skillTextEl.value = payload.skillMarkdown;
+
+      const statusEl = document.getElementById('status');
+      function setStatus(msg) {
+        statusEl.textContent = msg;
+      }
+
+      function crc32(bytes) {
+        let crc = 0xffffffff;
+        for (let i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i];
+          for (let j = 0; j < 8; j++) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+          }
+        }
+        return (crc ^ 0xffffffff) >>> 0;
+      }
+
+      /**
+       * Builds a valid uncompressed (STORE) ZIP archive containing a single file at root.
+       */
+      function buildSingleFileZip(fileName, content) {
+        const encoder = new TextEncoder();
+        const nameBytes = encoder.encode(fileName);
+        const dataBytes = encoder.encode(content);
+        const crc = crc32(dataBytes);
+
+        const localHeaderSize = 30 + nameBytes.length;
+        const centralHeaderSize = 46 + nameBytes.length;
+        const endRecordSize = 22;
+        const totalSize = localHeaderSize + dataBytes.length + centralHeaderSize + endRecordSize;
+
+        const out = new Uint8Array(totalSize);
+        const view = new DataView(out.buffer);
+        let offset = 0;
+
+        // Local file header
+        view.setUint32(offset, 0x04034b50, true); offset += 4;
+        view.setUint16(offset, 20, true); offset += 2;          // version needed
+        view.setUint16(offset, 0x0800, true); offset += 2;      // UTF-8 flag
+        view.setUint16(offset, 0, true); offset += 2;           // compression: STORE
+        view.setUint16(offset, 0, true); offset += 2;           // mod time
+        view.setUint16(offset, 0, true); offset += 2;           // mod date
+        view.setUint32(offset, crc, true); offset += 4;
+        view.setUint32(offset, dataBytes.length, true); offset += 4;
+        view.setUint32(offset, dataBytes.length, true); offset += 4;
+        view.setUint16(offset, nameBytes.length, true); offset += 2;
+        view.setUint16(offset, 0, true); offset += 2;           // extra length
+        out.set(nameBytes, offset); offset += nameBytes.length;
+        out.set(dataBytes, offset); offset += dataBytes.length;
+
+        const centralOffset = offset;
+
+        // Central directory header
+        view.setUint32(offset, 0x02014b50, true); offset += 4;
+        view.setUint16(offset, 20, true); offset += 2;          // version made by
+        view.setUint16(offset, 20, true); offset += 2;          // version needed
+        view.setUint16(offset, 0x0800, true); offset += 2;      // UTF-8 flag
+        view.setUint16(offset, 0, true); offset += 2;           // compression: STORE
+        view.setUint16(offset, 0, true); offset += 2;           // mod time
+        view.setUint16(offset, 0, true); offset += 2;           // mod date
+        view.setUint32(offset, crc, true); offset += 4;
+        view.setUint32(offset, dataBytes.length, true); offset += 4;
+        view.setUint32(offset, dataBytes.length, true); offset += 4;
+        view.setUint16(offset, nameBytes.length, true); offset += 2;
+        view.setUint16(offset, 0, true); offset += 2;           // extra length
+        view.setUint16(offset, 0, true); offset += 2;           // comment length
+        view.setUint16(offset, 0, true); offset += 2;           // disk number
+        view.setUint16(offset, 0, true); offset += 2;           // internal attrs
+        view.setUint32(offset, 0, true); offset += 4;           // external attrs
+        view.setUint32(offset, 0, true); offset += 4;           // local header offset
+        out.set(nameBytes, offset); offset += nameBytes.length;
+
+        // End of central directory record
+        view.setUint32(offset, 0x06054b50, true); offset += 4;
+        view.setUint16(offset, 0, true); offset += 2;           // disk number
+        view.setUint16(offset, 0, true); offset += 2;           // start disk
+        view.setUint16(offset, 1, true); offset += 2;           // entries on disk
+        view.setUint16(offset, 1, true); offset += 2;           // total entries
+        view.setUint32(offset, centralHeaderSize, true); offset += 4;
+        view.setUint32(offset, centralOffset, true); offset += 4;
+        view.setUint16(offset, 0, true);
+
+        return out;
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById('downloadMdBtn').addEventListener('click', () => {
+        const blob = new Blob([payload.skillMarkdown], { type: 'text/markdown;charset=utf-8' });
+        triggerDownload(blob, 'SKILL.md');
+        setStatus('SKILL.md をダウンロードしました。');
+      });
+
+      document.getElementById('downloadZipBtn').addEventListener('click', () => {
+        const zipBytes = buildSingleFileZip('SKILL.md', payload.skillMarkdown);
+        const blob = new Blob([zipBytes], { type: 'application/zip' });
+        triggerDownload(blob, payload.skillName + '.zip');
+        setStatus(payload.skillName + '.zip（SKILL.md同梱）をダウンロードしました。');
+      });
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(payload.skillMarkdown);
+          setStatus('クリップボードにコピーしました。');
+        } catch (_err) {
+          skillTextEl.select();
+          document.execCommand('copy');
+          setStatus('クリップボードにコピーしました。');
+        }
+      });
+    </script>
+  </body>
+</html>
