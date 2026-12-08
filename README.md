@@ -43,6 +43,7 @@ flowchart LR
 ### 生成したスキルのインポート方法
 
 - **Gemini in Chrome**: `chrome://skills` を開き、ダウンロードした `<skill-name>.zip`（ルート直下に `SKILL.md` のみを格納）をインポートします。
+  - ※ Gemini in Chrome のサイドパネルではセキュリティ仕様により事前入力URLがクリック可能なリンクにならない場合があります。スキルが出力するコードブロック内のプレーンテキストURLをコピーし、ブラウザのアドレスバーに貼り付けて開いてください。
 - **Claude Code / Codex / Antigravity 等**: `<skill-name>/SKILL.md` としてスキルディレクトリに配置します。
 
 ※ 生成完了後、日常的なフィードバック収集では GAS の実行は不要です。

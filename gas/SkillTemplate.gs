@@ -227,7 +227,7 @@ function buildSkillMarkdown(config, formMeta) {
       '   - **' + labels.reference.title + '** (optional): Relevant page URL, file path, or task.',
       '   - **' + labels.environment.title + '** (optional): AI agent, browser, OS, or version if known.',
       '4. Build the pre-filled Google Forms URL using the field mapping below.',
-      '5. Output the feedback summary and a clickable Markdown link to the pre-filled form.',
+      '5. Output the feedback summary and the pre-filled URL (both as a clickable Markdown link and as a plain-text URL inside a code block so it can be copied in environments where links are disabled).',
       '',
       '## Google Form Definition',
       '',
@@ -264,9 +264,13 @@ function buildSkillMarkdown(config, formMeta) {
       '',
       '## Output Format',
       '',
-      'Present the summary in plain text, followed by the clickable link:',
+      'Present the summary in plain text, followed by the clickable link and a copyable plain-text URL in a code block (required for environments such as Gemini in Chrome where generated links are not clickable):',
       '',
       '- `[Open pre-filled feedback form](<GENERATED_URL>)`',
+      '- Copy-and-paste URL (if the link above is not clickable, copy and paste it into your browser address bar):',
+      '  ```text',
+      '  <GENERATED_URL>',
+      '  ```',
       '- (If the form asks whether to use a previous draft, tell the user to continue with the current pre-filled content instead.)'
     );
 
@@ -306,7 +310,7 @@ function buildSkillMarkdown(config, formMeta) {
     '   - **' + labels.reference.title + '**（任意）: ページURL、ファイルパス、実行したタスクなど',
     '   - **' + labels.environment.title + '**（任意）: 利用したAIエージェント、ブラウザ、OSなど（分かる場合のみ）',
     '4. 下のフォーム定義を使って事前入力URLを生成する。',
-    '5. フィードバック内容のサマリーと、クリック可能なリンクを提示する。',
+    '5. フィードバック内容のサマリーと事前入力URLを提示する（リンクが無効化される環境でも開けるよう、Markdownリンクに加えてコードブロック内のプレーンテキストURLも出力する）。',
     '',
     '## Googleフォーム定義',
     '',
@@ -333,7 +337,7 @@ function buildSkillMarkdown(config, formMeta) {
     '  - 値はヒアドキュメントや標準入力で渡し、スクリプトファイルを作成しない（スキルのディレクトリには何も書き込まない）。',
     '- **コード実行ができない環境（Gemini in Chrome 等）**:',
     '  - 記号と改行は必ずエンコードする（`%` → `%25`, `&` → `%26`, `#` → `%23`, `+` → `%2B`, `=` → `%3D`, `?` → `%3F`, 半角スペース → `%20`, `(` → `%28`, `)` → `%29`, 改行 → `%0A`）。',
-    '  - 日本語を手計算でUTF-8パーセントエンコードすると文字化けしやすいため、ブラウザで開くMarkdownリンクでは上記記号・改行のみ確実にエンコードする。',
+    '  - 日本語を手計算でUTF-8パーセントエンコードすると文字化けしやすいため、上記記号・改行のみ確実にエンコードする。',
     '- **URL長の上限対策**:',
     '  - Googleフォームは約8,000文字を超えるURLを受け付けない。エンコード後のURL全体を **7,500文字以内** に収める（日本語1文字はエンコード後9文字になる）。',
     '  - 文字数を計測できない環境では、全項目の合計を日本語 **約600文字以内** に収める。',
@@ -349,10 +353,14 @@ function buildSkillMarkdown(config, formMeta) {
     '',
     '## 出力フォーマット',
     '',
-    '整理した内容のサマリーを提示したうえで、以下の形式でリンクを出力してください。',
+    '整理した内容のサマリーを提示したうえで、以下の形式でリンクとコピー用のプレーンテキストURLを出力してください（Gemini in Chrome などの環境ではセキュリティ制限によりリンクがクリックできないため、コードブロック内のプレーンテキストURLも必ず出力します）。',
     '',
     '- `[入力済みフィードバックフォームを開く](<生成したURL>)`',
-    '- （リンクを開き、内容を確認・必要に応じて修正のうえ送信してください）',
+    '- リンクが開けない場合（Gemini in Chrome 等）は、下のURLをコピーしてブラウザのアドレスバーに貼り付けて開いてください:',
+    '  ```text',
+    '  <生成したURL>',
+    '  ```',
+    '- （フォームを開いたら内容を確認・必要に応じて修正のうえ送信してください）',
     '- （以前の下書きを使うか確認された場合は、下書きではなく今回の内容で続行してください）'
   );
 

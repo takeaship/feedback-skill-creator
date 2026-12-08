@@ -124,6 +124,7 @@ test('buildSkillMarkdown produces valid Japanese SKILL.md with YAML frontmatter 
   assert.ok(md.includes('`不具合`, `改善要望`'));
   assert.ok(md.includes('## 追加の指示'));
   assert.ok(md.includes('再現手順があれば簡潔に添えてください。'));
+  assert.ok(md.includes('```text\n  <生成したURL>\n  ```'), 'must include copyable plain-text URL block');
 });
 
 test('buildSkillMarkdown produces valid English SKILL.md', () => {
@@ -153,6 +154,7 @@ test('buildSkillMarkdown produces valid English SKILL.md', () => {
   assert.ok(md.includes('Conversational Feedback Collector'));
   assert.ok(md.includes('`Bug`, `Feature Request`'));
   assert.ok(!md.includes('## Additional Guidelines'));
+  assert.ok(md.includes('```text\n  <GENERATED_URL>\n  ```'), 'must include copyable plain-text URL block');
 });
 
 test('Dialog.html buildSingleFileZip produces a valid ZIP readable by Python zipfile', () => {
