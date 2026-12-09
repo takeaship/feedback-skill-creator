@@ -264,14 +264,18 @@ function buildSkillMarkdown(config, formMeta) {
       '',
       '## Output Format',
       '',
-      'Present the summary in plain text, followed by the clickable link and a copyable plain-text URL in a code block (required for environments such as Gemini in Chrome where generated links are not clickable):',
+      'Present the summary in plain text, followed by the clickable link and a top-level code block containing the plain-text URL (do NOT nest the code block inside a bullet list, so environments like Gemini in Chrome render the copy button):',
       '',
-      '- `[Open pre-filled feedback form](<GENERATED_URL>)`',
-      '- Copy-and-paste URL (if the link above is not clickable, copy and paste it into your browser address bar):',
-      '  ```text',
-      '  <GENERATED_URL>',
-      '  ```',
-      '- (If the form asks whether to use a previous draft, tell the user to continue with the current pre-filled content instead.)'
+      '[Open pre-filled feedback form](<GENERATED_URL>)',
+      '',
+      'If the link above is not clickable (e.g., in Gemini in Chrome), copy the URL below and paste it into your browser address bar:',
+      '',
+      '```text',
+      '<GENERATED_URL>',
+      '```',
+      '',
+      '- Review and edit the pre-filled content in the form before submitting.',
+      '- If the form asks whether to use a previous draft, continue with the current pre-filled content instead.'
     );
 
     return enLines.join('\n') + '\n';
@@ -353,15 +357,18 @@ function buildSkillMarkdown(config, formMeta) {
     '',
     '## 出力フォーマット',
     '',
-    '整理した内容のサマリーを提示したうえで、以下の形式でリンクとコピー用のプレーンテキストURLを出力してください（Gemini in Chrome などの環境ではセキュリティ制限によりリンクがクリックできないため、コードブロック内のプレーンテキストURLも必ず出力します）。',
+    '整理した内容のサマリーを提示したうえで、以下の形式でリンクとコピー用のプレーンテキストURLを出力してください（Gemini in Chrome 等でコピーボタンを表示させるため、コードブロックは箇条書きにネストせず、必ずトップレベルで出力してください）。',
     '',
-    '- `[入力済みフィードバックフォームを開く](<生成したURL>)`',
-    '- リンクが開けない場合（Gemini in Chrome 等）は、下のURLをコピーしてブラウザのアドレスバーに貼り付けて開いてください:',
-    '  ```text',
-    '  <生成したURL>',
-    '  ```',
-    '- （フォームを開いたら内容を確認・必要に応じて修正のうえ送信してください）',
-    '- （以前の下書きを使うか確認された場合は、下書きではなく今回の内容で続行してください）'
+    '[入力済みフィードバックフォームを開く](<生成したURL>)',
+    '',
+    'リンクが開けない場合（Gemini in Chrome 等）は、下のURLをコピーしてブラウザのアドレスバーに貼り付けて開いてください:',
+    '',
+    '```text',
+    '<生成したURL>',
+    '```',
+    '',
+    '- フォームを開いたら内容を確認・必要に応じて修正のうえ送信してください。',
+    '- 以前の下書きを使うか確認された場合は、下書きではなく今回の内容で続行してください。'
   );
 
   return jaLines.join('\n') + '\n';
